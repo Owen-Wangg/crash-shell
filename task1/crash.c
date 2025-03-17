@@ -53,33 +53,12 @@ void remove_job(pid_t pid) {
     if (job_idx != -1) {
         free(jobs[job_idx].command);
 
-        // Shift jobs array
+        //shift jobs array
         for (int j = job_idx; j < job_count-1; j++) {
             jobs[j] = jobs[j+1];
         }
         job_count--;
     }
-}
-
-void sigchld_handler(int sig) {
-    pid_t pid;
-    int status;
-    
-    //use waitpid with WNOHANG to avoid blocking
-    while((pid = waitpid(-1, &status, WNOHANG)) > 0) {
-        int job_idx = find_job_by_pid(pid);
-        if (job_idx != -1) {
-            if (WIFEXITED(status)) {
-                //normal termination
-                printf("[%d] (%d)  finished  %s\n", 
-                       jobs[job_idx].job_id, pid, jobs[job_idx].command);
-            } 
-        }
-    }
-}
-
-void handle_sigquit(int sig) {
-    exit(0);
 }
 
 void eval(const char **toks, bool bg) { // bg is true iff command ended with &
@@ -197,10 +176,6 @@ void prompt() {
 int repl() {
     char *buf = NULL;
     size_t len = 0;
-
-    //set up signal handlers
-    signal(SIGQUIT, handle_sigquit);
-    signal(SIGCHLD, sigchld_handler);
 
     while (prompt(), getline(&buf, &len, stdin) != -1) {
         parse_and_eval(buf);

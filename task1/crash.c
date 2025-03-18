@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <sys/wait.h>
 #include <sys/types.h>
+#include <signal.h>
 
 #define MAXLINE 1024
 #define MAXJOBS 32
@@ -102,10 +103,15 @@ void eval(const char **toks, bool bg) { // bg is true iff command ended with &
         
         if (pid == 0) {
             //child process
+            struct sigaction act;
+            act.sa_handler = SIG_DFL;
+            act.sa_flags = SA_RESTART;
+            sigemptyset(&act.sa_mask);         
+
             //restore default signal handlers and unmask signals
-            signal(SIGINT, SIG_DFL);
-            signal(SIGTSTP, SIG_DFL);
-            signal(SIGQUIT, SIG_DFL);
+            sigaction(SIGINT, &act, NULL);
+            sigaction(SIGTSTP, &act, NULL);
+            sigaction(SIGQUIT, &act, NULL);
             sigprocmask(SIG_SETMASK, &prev_mask, NULL);
             
             execvp(toks[0], (char *const *) toks);
